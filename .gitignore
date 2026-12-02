@@ -1,0 +1,40 @@
+# Dados privados e migração específica do acervo local
+/migracoes/
+/reunir_originais.py
+*.json
+*.csv
+*.log
+.env
+.env.*
+
+# Capturas, áudio, fotos, pesos e resultados locais
+*.mkv
+*.mp4
+*.mov
+*.avi
+*.mts
+*.m2ts
+*.mp3
+*.wav
+*.heic
+*.heif
+*.jpg
+*.jpeg
+*.png
+*.onnx
+*.download
+*.tmp
+.fuetos_unindo_*/
+Fuetos_processamento/
+ParaGoogleFotos/
+graphify-out/
+
+# Python e editores
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

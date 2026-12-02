@@ -1,0 +1,40 @@
+HEIC / HEIF PARA JPG OU PNG
+==========================
+
+Abra um terminal nesta pasta. O uv instala as dependências na primeira execução;
+depois, a conversão funciona localmente, sem enviar fotos para nenhum serviço.
+
+Uma foto para JPG:
+  uv run --python 3.12 converter_heic.py "D:\Fotos\IMG_1234.HEIC"
+
+Uma pasta inteira para JPG:
+  uv run --python 3.12 converter_heic.py "D:\Fotos"
+
+Uma pasta inteira para PNG:
+  uv run --python 3.12 converter_heic.py "D:\Fotos" --formato png
+
+Incluir subpastas e escolher a pasta de saída:
+  uv run --python 3.12 converter_heic.py "D:\Fotos" --recursivo --saida "D:\Convertidas"
+
+Sem uv, em um Python 3.10+:
+  python -m pip install Pillow pillow-heif
+  python converter_heic.py "D:\Fotos" --formato jpg
+
+Por padrão, cria convertidos_jpg ou convertidos_png na pasta das fotos.
+Com --recursivo, mantém a estrutura das subpastas. Aceita extensões maiúsculas.
+Nunca apaga os HEIC e nunca sobrescreve destinos existentes: pula e informa.
+Falhas em uma imagem não impedem a conversão das demais.
+
+JPG: qualidade padrão 95; pode mudar com --qualidade 90. Tem perda por compressão.
+PNG: sem perda adicional por compressão, mas normalmente ocupa mais espaço.
+Ambos mantêm a resolução, aplicam a orientação e preservam EXIF e perfil ICC
+quando disponíveis. O EXIF pode incluir data, câmera e localização da foto.
+Transparência é preservada em PNG; em JPG, é composta sobre branco.
+
+Exporta somente a imagem principal de cada arquivo. Fotos auxiliares, mapas de
+profundidade e vídeo de Live Photos não são exportados. A saída é RGB/RGBA de
+8 bits: recursos HDR/maior profundidade de cor do original não são preservados.
+PNG sem perda não recupera detalhes já perdidos no HEIC de origem.
+
+Documentação da biblioteca:
+https://pillow-heif.readthedocs.io/en/stable/pillow-plugin.html

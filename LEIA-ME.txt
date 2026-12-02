@@ -1,0 +1,412 @@
+CORTAR GRAVAÇÕES DE FITA CAPTURADAS PELO OBS
+=========================================
+
+JUNTAR PARTES DA MESMA FITA
+Na interface, clique em "Juntar gravações da mesma fita…". Adicione as
+capturas finalizadas no OBS, confira a ordem e use Subir/Descer para ajustar.
+Clique em "Salvar fita unida…" e escolha um NOVO arquivo .mkv.
+A opção de processar automaticamente inicia os cortes, datas e organização
+com as opções da tela principal assim que a união terminar. Desmarque para
+somente juntar; o MKV resultante fica selecionado para processar depois.
+Também é possível juntar uma fita já unida com novas partes em outro MKV.
+Selecione só a fita anterior e as partes novas, evitando trechos duplicados.
+
+A união usa FFmpeg sem recompressão, preserva todas as faixas de áudio/vídeo
+e confere duração, quantidade e hashes dos pacotes em ordem por faixa.
+Corrige timestamps DTS fora de ordem que podem surgir nas emendas de capturas
+H.264 do OBS. Antes de publicar, verifica os timestamps do resultado e compara
+os hashes para garantir que nenhum pacote comprimido foi alterado ou perdido.
+Também compara os tempos de apresentação, mantendo o sincronismo entre faixas;
+somente um deslocamento global do contêiner, como o atraso inicial AAC, é aceito.
+As partes precisam ter as mesmas
+configurações de captura. Os arquivos de entrada não são alterados e nenhum
+destino existente é sobrescrito. Reserve espaço para uma cópia completa.
+Pare a gravação antes de juntar. Momentos não capturados durante uma falha
+da câmera não podem ser recuperados. A união não controla câmera ou OBS.
+Se interromper, os originais permanecem; uma pasta .fuetos_unindo_ pode
+ficar no destino contendo arquivos temporários, que podem ser removidos
+depois de encerrar o processamento.
+
+Pelo terminal (ordem dos argumentos = ordem de reprodução):
+  uv run --no-project --python 3.12 juntar_fitas.py "parte 1.mkv" "parte 2.mkv" --saida "fita_007.mkv"
+Teste de união real, integridade dos dados comprimidos e integração da GUI:
+  uv run --no-project --python 3.12 -m unittest test_juntar test_gui -v
+
+INTERVALOS INTERNOS LONGOS
+A captura única também pode ficar sem as pausas longas no meio do vídeo.
+Intervalos pretos/azuis de pelo menos 1 minuto são reduzidos, preservando
+10 segundos em cada borda e alinhando as emendas a quadros-chave seguros.
+Não há recodificação. Os pacotes de áudio/vídeo são validados antes da
+substituição. Os tempos dos planos e relatórios são remapeados; as datas
+de filmagem e os MP4s separados já produzidos continuam preservados.
+O mapa entre os tempos antigos e novos fica em Originais\relatorios.
+  uv run --python 3.12 compactar_intervalos.py "CAMINHO\plano.json" --substituir
+A opção de enxugar na interface executa a remoção da sobra final e dos
+intervalos internos longos nas novas execuções. Reabra a interface para
+carregar essa atualização.
+
+ORIGINAIS NUMERADOS
+As seis capturas ficam em E:\videos\Originais, de fita_001.mkv a fita_006.mkv.
+O LEIA-ME.txt nessa pasta mostra durações e o andamento dos cortes separados.
+Ao escolher fita_005.mkv ou fita_006.mkv na interface, a identificação é
+preenchida automaticamente. Os cortes estão concluídos até a fita_004.
+Para enxugar apenas a captura usando um plano de análise, sem gerar os
+MP4s separados primeiro, use --somente-captura no enxugar_captura.py.
+Isso não marca os cortes separados como concluídos.
+
+INTERFACE NO WINDOWS
+Abra "Abrir Fitas.vbs" com dois cliques (ou o atalho "Organizar fitas" na
+Área de Trabalho). Escolha o vídeo finalizado no OBS, informe a fita e clique
+em Processar fita. Os padrões separam cenas, leem datas, gravam os metadados
+nos MP4s e agrupam somente os trechos sem data usando IA local.
+Ao terminar, clique em Abrir vídeos. Não é necessário rodar outro comando
+para preparar as datas para o Google Fotos. A interface lembra os campos;
+ao escolher outra fita, ajuste sua identificação (fita_001, fita_002 etc.).
+É possível minimizar a janela durante o processamento. Para cancelar, use
+Interromper. Os logs completos ficam em %LOCALAPPDATA%\Fuetos\logs.
+Nenhum vídeo é enviado automaticamente para a internet.
+
+CAPTURA ÚNICA SEM SOBRA FINAL
+A interface tem a opção "Remover sobra final da captura original após validar".
+Depois de concluir os cortes e a organização, ela remove somente o intervalo
+preto/azul confirmado que chega ao fim da captura, mantendo 10 segundos de
+margem após a última cena (inclusive cenas sem data). Sobras menores que
+1 minuto não provocam alteração. Intervalos internos continuam na captura.
+O arquivo é remontado com áudio/vídeo sem recodificar. Antes de substituir,
+confere duração e hashes dos pacotes de todas as faixas de áudio e vídeo.
+Só após validar substitui a captura longa e libera seu espaço; os planos
+são atualizados para permitir reexportar. Requer espaço temporário para a
+versão reduzida. Se não conseguir validar, conserva a captura longa.
+Para aplicar a uma captura já processada:
+  uv run --python 3.12 enxugar_captura.py "CAMINHO\plano.json" --substituir
+Sem --substituir, cria uma cópia com o sufixo _sem_sobra para conferência.
+A análise usa imagem, não som; desmarque a opção para fitas que precisem
+de revisão manual de cenas muito escuras ou do fim da gravação.
+
+PADRÃO DAS PASTAS FINAIS
+E:\videos\ParaGoogleFotos\fita_001\com_data\AAAA-MM-DD\video.mp4
+E:\videos\ParaGoogleFotos\fita_001\sem_data_nos_metadados\video.mp4
+A fita_002, fita_003 etc. seguem exatamente o mesmo padrão, sem upload_...
+ou identificador aleatório no caminho final. Na interface, a pasta escolhida
+é a pasta final da fita. Relatórios e arquivos intermediários das novas
+execuções ficam em <unidade>:\Fuetos_processamento\<fita>. Os resultados
+antigos continuam no local original para preservar os relatórios existentes.
+
+
+Requisitos: Python 3.10+ e FFmpeg (ffmpeg e ffprobe no PATH).
+Todo o processamento é local. O script usa NumPy para analisar os pixels.
+Com uv, a dependência é instalada automaticamente na primeira execução.
+Sem uv, instale antes: python -m pip install "numpy>=2,<3"
+
+Neste computador também é possível usar o Python já gerenciado pelo uv:
+  uv run --no-project --python 3.12 cortar_fita.py analisar "D:\Videos\fita.mkv"
+  uv run --no-project --python 3.12 cortar_fita.py exportar "CAMINHO\plano.json"
+Assim não precisa instalar outro Python nem usar o atalho da Microsoft Store.
+
+No Windows, se ainda não tiver os programas, instale no PowerShell:
+  winget install -e --id Python.Python.3.12
+  winget install -e --id Gyan.FFmpeg
+Feche e reabra o terminal após instalar.
+  python --version
+  ffmpeg -version
+  ffprobe -version
+
+1. Termine a captura e pare a gravação no OBS. O script recebe o arquivo
+   gravado (MKV, MP4 etc.), não controla a câmera nem a reprodução da fita.
+   Use preferencialmente a fonte de captura da câmera preenchendo a cena.
+   Se gravar a janela inteira do OBS, menus e outras áreas interferem na análise.
+
+2. Abra um terminal na pasta do script. Um único comando analisa e já recorta:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv"
+
+3. Ele analisa, gera o relatório e exporta automaticamente os MP4s separados.
+   O caminho da pasta aparece no final. O original é sempre preservado.
+   Cada nova execução cria outra pasta para não sobrescrever resultados.
+
+Opcionalmente, use 'analisar' para gerar só o relatório e conferir antes:
+  uv run --python 3.12 cortar_fita.py analisar "D:\Videos\fita.mkv"
+Nesse modo, use 'exportar' depois, sem repetir a análise:
+  uv run --python 3.12 cortar_fita.py exportar "D:\Videos\fita_cortes\SUBPASTA\plano.json"
+O CSV lista os tempos a manter/remover e o plano.json guarda os cortes.
+
+Para exportar mais rápido, com arquivos possivelmente maiores:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv" --preset veryfast
+
+SEPARAR GRAVAÇÕES EM LUGARES DIFERENTES, SEM TELA PRETA ENTRE ELAS
+-------------------------------------------------------------
+Acrescente --cenas para detectar mudanças bruscas de imagem e já separar:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv" --cenas
+
+Exemplo neste computador:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Capturas\fita_001.mkv" --cenas
+
+Continua removendo os intervalos pretos/azuis. Nas mudanças de cena, apenas
+divide os arquivos: não descarta segundos da gravação e não adiciona margens.
+Cada nova execução cria uma pasta separada e preserva os resultados anteriores.
+
+O detector usa o filtro scdet do FFmpeg sobre todos os quadros em uma imagem
+reduzida. Não usa os 2 FPS da detecção de preto/azul para localizar as cenas.
+É uma comparação visual, sem IA ou reconhecimento de lugares/pessoas.
+Uma troca de lugar com corte brusco pode ser detectada; caminhar de um lugar
+para outro sem interrupção não necessariamente gera um corte.
+
+O limiar padrão é 12. Se cortar demais por ruído, flashes ou movimentos rápidos:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv" --cenas --limiar-cena 16
+Se deixar de detectar mudanças, tente --limiar-cena 8.
+
+--min-cena 10 exige 10 segundos de cada lado de um corte e entre cortes novos.
+Cenas mais curtas ficam juntas com as vizinhas; não são apagadas. Para permitir
+mais divisões em gravações curtas, use --min-cena 3.
+Entre candidatos próximos, prefere a mudança visual mais forte. Mudanças perto
+de intervalos pretos/azuis são ignoradas para não gerar fragmentos das margens.
+
+No plano.json, cortes_de_cena registra os pontos usados. cenas.csv mostra todos
+os candidatos e quais foram usados. Para ajustar antes de exportar, substitua
+'cortar' por 'analisar'; o modo 'cortar' continua fazendo tudo automaticamente.
+O processamento pode demorar mais porque compara todos os quadros.
+
+LER DATAS/HORAS E ORGANIZAR VÁRIAS FITAS
+-------------------------------------
+Para uma nova fita, um comando analisa, lê as datas e já gera os vídeos:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv" --datas --fita fita_001
+Se quiser também divisões puramente visuais, acrescente --cenas.
+Os próprios MP4s exportados já recebem a data de filmagem nos metadados internos,
+incluindo fuso histórico e data das faixas de áudio/vídeo. Não há outra etapa de
+preparo para o Google Fotos. A única pasta final dos cortes é videos, junto do
+plano datado. exportacao.json registra a data aplicada a cada arquivo.
+Para o fluxo completo, inclusive assuntos somente nos desconhecidos:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita.mkv" --cenas --datas --fita fita_001 --assuntos
+O padrão é --fuso America/Sao_Paulo --sem-hora meio-dia. Data sem horário usa
+12:00 apenas para indexar o dia, mantendo 'sem_hora' no nome e a ressalva nos
+metadados. --sem-hora nao-marcar deixa esses casos sem data interna atribuída.
+Datas desconhecidas não recebem data de filmagem presumida.
+No comando completo, a revisão por assunto fica na pasta assuntos junto ao plano,
+no mesmo disco escolhido em --saida, para não copiar vídeos de volta para o SSD.
+Para upload, use os MP4s da pasta videos; assuntos contém outra organização dos
+mesmos arquivos para revisão e não deve ser enviada como conteúdo adicional.
+
+Para um vídeo que já tem plano.json, não precisa repetir a análise visual:
+  uv run --python 3.12 cortar_fita.py datar "CAMINHO\plano.json" --fita fita_001 --exportar
+Sem --exportar, cria somente a nova organização e o catálogo, sem novos vídeos.
+Quando início e fim continuam iguais, reaproveita o MP4 já exportado: cria um
+link físico no mesmo disco ou faz uma cópia, sem nova compressão. Os dois nomes
+podem apontar para os mesmos dados; apagar um não apaga o outro, mas editar o
+conteúdo de um arquivo vinculado também afeta o outro. Os cortes que mudaram são
+gerados a partir do vídeo original, evitando uma segunda geração de compressão.
+Os vídeos antigos e planos anteriores são preservados.
+Use --reexportar se quiser recodificar todos, por exemplo ao trocar --crf.
+
+Exemplo de arquivo de saída:
+  videos\2010\2010-05-31\2010-05-31_14-11-15_fita_001_parte_003.mp4
+Data confirmada sem horário fica com 'sem_hora'; leitura incerta fica em
+videos\data_desconhecida. O horário inicial é estimado a partir do relógio lido,
+nunca a partir da data do arquivo ou do momento da captura pelo OBS.
+
+O arquivo catalogo_fitas.csv, na pasta dos originais, reúne as gravações em ordem
+cronológica. Use --fita fita_002, fita_003 etc. nas próximas fitas. Reprocessar a
+mesma fita/vídeo atualiza suas linhas no catálogo; não apaga as outras fitas.
+O catálogo registra a organização planejada, não comprova que os MP4s já foram
+exportados. O plano de cada execução indica sua pasta de saída.
+
+O OCR faz amostras a cada 10 segundos, confirma novas leituras em quadros próximos
+e refina os saltos de data/hora. Exige três leituras coerentes para confirmar um
+grupo. O relógio avançando normalmente não gera um novo corte. Saltos de pelo
+menos 15 segundos geram candidatos, inclusive quando o relógio volta para trás.
+Se houver uma análise visual anterior para o mesmo vídeo, reaproveita também os
+pontos de cena para procurar datas exibidas por poucos segundos e refinar cortes.
+Data ou transição não confirmada fica para revisão, sem atribuir uma data ao acaso.
+Lacunas longas sem relógio legível podem deixar o trecho inteiro para revisão.
+Se houver três leituras coerentes nos primeiros dois segundos, usa essa data
+para identificar o início do trecho mesmo que a data desapareça depois. Registra
+cobertura_data=inicio_confirmado; não afirma que a data permaneceu igual durante
+toda a gravação. Uma outra data confirmada no mesmo trecho exige revisão.
+Quando a identificação inicial falha, tenta também os primeiros quadros (0 a
+1,75 segundo) e reaproveita todas as leituras válidas do cache no trecho. Trata
+pontuação introduzida pelo ruído, como 'MAY 3.1-2010' e '2.15.06PM', sem confundir
+o dia inglês com uma data numérica. Um horário confirmado no primeiro quadro
+tem preferência sobre a estimativa; isso é registrado em horario_origem.
+
+Para eventos mais curtos, use --intervalo-ocr 5; para ignorar pequenas pausas no
+relógio, use --salto-relogio 60. Gravações sem data visível ainda podem ser separadas
+com --cenas, mas não recebem data automaticamente. A câmera pode ter sido ajustada
+com a data errada; o programa lê o que está na imagem, não verifica o calendário real.
+
+Leituras ficam em VIDEO_ocr_cache.json ao lado do original e são reaproveitadas
+quando o vídeo e a região de leitura continuam iguais. A primeira execução instala
+RapidOCR/ONNX Runtime e seus modelos pelo uv. Depois, o OCR roda localmente, sem
+upload de vídeo ou imagens. O modo de corte sem --datas não instala essas bibliotecas.
+
+A região padrão do relógio é o canto inferior direito, como na Sony desta fita.
+Para outra posição, execute diretamente o módulo com área proporcional x,y,w,h:
+  uv run --python 3.12 organizar_datas.py "CAMINHO\plano.json" --roi 0.4,0.65,0.55,0.35 --fita fita_001 --exportar
+Ele reconhece meses em inglês (MAY, AUG etc.), datas DD/MM/AAAA ou AAAA-MM-DD
+e horários com segundos, com ou sem AM/PM. Datas com só dois dígitos no ano não
+são interpretadas automaticamente. A confiança mínima padrão é 0.82.
+
+Validação dos parsers, agrupamento e exportação:
+  uv run --python 3.12 test_datas.py
+
+AGRUPAR POR ASSUNTO SOMENTE AS PARTES SEM DATA
+-------------------------------------------
+Um comando para próximas fitas:
+  uv run --python 3.12 cortar_fita.py cortar "D:\Videos\fita_002.mkv" --cenas --datas --fita fita_002 --assuntos
+
+Para os vídeos já prontos, use o plano datado, sem repetir a exportação:
+  uv run --python 3.12 agrupar_assuntos.py "CAMINHO\plano.json" --organizar
+
+O script IGNORA partes com data conhecida. Analisa somente as desconhecidas e
+sugere assuntos: aniversário, aves, obra/reforma, encontro familiar, outros animais,
+natureza, passeio/rua ou outros. Não atribui datas, identifica pessoas, confirma a
+espécie de uma ave nem considera duas festas como o mesmo evento.
+
+Usa o modelo CLIP ViT-B/32 em ONNX no computador. Na primeira execução, baixa
+aproximadamente 160 MB de pesos e arquivos de configuração do Hugging Face;
+depois, utiliza o cache em %LOCALAPPDATA%\FuetosIA\clip. Quadros não são enviados
+a API externa. Não precisa de Ollama, servidor local, chave de API ou GPU.
+
+Extrai 6 quadros distribuídos por parte. --amostras 12 aumenta a cobertura, mas
+momentos curtos entre as amostras ainda podem passar despercebidos. O agrupamento
+compara imagens com descrições de assuntos; as descrições dos resultados são
+rótulos de similaridade, não relatos detalhados gerados sobre todo o vídeo.
+
+No script agrupar_assuntos.py avulso, a saída padrão é acervo_por_assunto, ao lado
+dos originais. No comando completo cortar --assuntos, a saída é assuntos, junto
+do plano exportado e no mesmo disco dos cortes:
+  catalogo_assuntos.csv: assuntos sugeridos, confiança relativa e caminhos.
+  analises\ID\amostras: painéis JPEG dos quadros utilizados para conferir.
+  analises\ID\analise.json: classificação e diagnóstico de cada parte.
+  grupos\ASSUNTO\FITA: links/cópias dos MP4s, se usar --organizar.
+
+Confiança baixa e assunto indefinido vão para grupos\revisar. Amostras com assuntos
+diferentes podem ir para grupos\revisar_misto. Confiança é uma heurística de margem
+de similaridade e concordância entre quadros, não uma probabilidade calibrada.
+As sugestões precisam de revisão: aniversário pode ser confundido com uma reunião
+de família, e aves pequenas podem ser difíceis de reconhecer.
+
+O agrupamento não recorta, junta, move ou renomeia os MP4s existentes. Usa links
+físicos no mesmo disco ou cópias quando necessário. Mantém as partes separadas e
+a identificação da fita para você organizar os eventos depois. Reutiliza resultados
+em cache nas próximas execuções. As datas continuam sendo tratadas pelo OCR.
+
+Para testar só algumas partes desconhecidas:
+  uv run --python 3.12 agrupar_assuntos.py "CAMINHO\plano.json" --partes 8,9 --organizar
+Para compartilhar o agrupamento entre fitas em outra pasta, use --saida "D:\Acervo".
+
+Teste das regras de seleção e revisão:
+  uv run --python 3.12 test_assuntos.py
+
+Para aplicar correções do interpretador de datas ao cache já salvo, sem novo OCR:
+  uv run --python 3.12 revisar_datas_cache.py "CAMINHO\plano.json"
+Isso só promove datas desconhecidas confirmadas, atualiza catálogo e nomes dos
+arquivos na pasta de saída, mantendo os cortes e guardando backups dos relatórios.
+
+PREPARAR OS MP4s PARA GOOGLE FOTOS
+--------------------------------
+As exportações atuais com --datas já fazem isso automaticamente, na própria
+pasta videos. Use o utilitário abaixo APENAS para arquivos gerados por versões
+anteriores do script, caso queira uma pasta de upload separada:
+  uv run --python 3.12 preparar_google_fotos.py "CAMINHO\plano.json" --saida "E:\videos\ParaGoogleFotos\fita_001" --sem-hora meio-dia
+
+O comando usa os MP4s já exportados ao lado do plano.json. Funciona mesmo se você
+moveu a pasta de cortes para outro disco, desde que o plano e sua pasta videos
+continuem juntos. Não precisa repetir OCR, análise de cenas ou recodificação.
+
+Nos datados, cria cópias independentes com FFmpeg -c copy, grava creation_time
+no contêiner e nas faixas, e com.apple.quicktime.creationdate com fuso explícito.
+Usa America/Sao_Paulo por padrão, inclusive horário de verão histórico. Para
+outra região, passe --fuso NOME_IANA. O relógio da câmera não informa o fuso;
+esse parâmetro é uma suposição geográfica que você pode ajustar.
+
+Se há só o dia, --sem-hora meio-dia usa 12:00 como horário técnico para indexar
+esse dia. O nome continua 'sem_hora', e comentário/manifesto registram que a hora
+é desconhecida. --sem-hora nao-marcar deixa esses arquivos sem data atribuída.
+As partes sem dia confirmado não recebem uma data de filmagem inventada.
+
+Saída: upload_DATA_ID\com_data\AAAA-MM-DD e sem_data_nos_metadados. Os nomes dos
+MP4s permanecem iguais. Os datados são reempacotados sem alterar os pacotes
+comprimidos; o script compara os hashes SHA256 das faixas antes/depois. As cópias
+datadas são independentes dos hard links anteriores, que não são modificados.
+Nos arquivos sem data atribuída, reaproveita via link físico ou cópia.
+
+Envie só os MP4s, uma vez cada, ao Google Fotos. Os CSV/JSON são relatórios locais.
+A pasta de upload não é enviada automaticamente e a pasta local não vira um
+álbum automaticamente. Crie os álbuns no Google Fotos, por exemplo por ano e um
+álbum 'Sem data identificada'. O nome original pode ser consultado nas informações
+do item; não é necessariamente uma legenda visível na grade.
+
+Valide primeiro um MP4 datado no Google Fotos: confira nome, dia e hora na tela de
+informações. A verificação local confirma os metadados do arquivo, não o resultado
+da ingestão pelo Google. Arquivos já enviados podem precisar ter a data corrigida
+no próprio Google Fotos; editar uma cópia local não atualiza a versão online.
+Sem data conhecida, o serviço pode usar uma data do arquivo/captura/upload.
+
+Teste de fuso histórico, preservação dos pacotes e metadados:
+  uv run --python 3.12 test_google_fotos.py
+
+Saída: parte_001.mp4, parte_002.mp4 etc., na pasta videos ao lado do plano.
+Os cortes mantêm a resolução e as faixas de áudio do vídeo de origem.
+O vídeo é recodificado em H.264 CRF 18; o áudio em AAC 192 kb/s por faixa.
+Há alguma perda de qualidade pela recodificação. Guarde o original como matriz.
+A análise usa imagens pequenas, mas o FFmpeg ainda precisa decodificar o vídeo.
+A exportação pode demorar e exige espaço para os arquivos de saída.
+Não há upload. O arquivo original não é editado, removido ou sobrescrito.
+Exportações anteriores não são sobrescritas. Em caso de interrupção, há um
+arquivo .incompleto.mp4; remova/mova os arquivos gerados antes de repetir a
+exportação, ou faça nova análise para obter uma nova pasta de saída.
+
+AJUSTES
+-------
+O progresso mostra a soma do vídeo analisado, porcentagem, tempo real decorrido,
+velocidade e estimativa de término. Exemplo: 20x = 20 segundos de vídeo por
+segundo real. Atualiza a cada 5 segundos; não acompanha o relógio da fita.
+
+A análise usa 1 processo FFmpeg por padrão, com decodificação em várias threads.
+Também permite dividir o vídeo entre processos independentes:
+  uv run --python 3.12 cortar_fita.py analisar "D:\Videos\fita.mkv" --workers 4
+Mais processos nem sempre são mais rápidos. Nos testes deste computador com
+H.264 1280x720/60, quatro processos não superaram de forma consistente um só;
+por isso o padrão continua 1. Teste --workers 2 ou 4 se quiser comparar.
+Os intervalos que cruzam a divisão dos blocos são unidos antes de decidir cortes.
+As imagens exportadas continuam na resolução original; só a análise usa 160x90.
+
+O padrão procura intervalos de pelo menos 5 segundos em que 98% da imagem
+é preta ou azul. Preserva 1 segundo nas bordas das cenas. Analisa 2 quadros/s;
+os tempos são aproximados, com resolução de cerca de 0,5 segundo.
+
+Para evitar remover pausas escuras mais curtas:
+  python cortar_fita.py analisar "D:\Videos\fita.mkv" --min-intervalo 10
+
+Para manter uma margem maior:
+  python cortar_fita.py analisar "D:\Videos\fita.mkv" --min-intervalo 10 --margem 2
+
+Para detectar apenas preto:
+  python cortar_fita.py analisar "D:\Videos\fita.mkv" --somente-preto
+
+Se a tela preta contém um pouco de ruído/texto, teste por exemplo:
+  python cortar_fita.py analisar "D:\Videos\fita.mkv" --proporcao 0.95 --limiar-preto 30
+Isso aumenta a sensibilidade e também o risco de identificar uma cena válida.
+
+Se gravou a tela toda, analise apenas o retângulo da imagem da câmera:
+  python cortar_fita.py analisar "D:\Videos\fita.mkv" --crop 720:480:100:200
+Aqui são largura, altura, posição X e posição Y em pixels do vídeo gravado.
+Isso só muda a análise; os MP4s continuam com o enquadramento original do OBS.
+
+LIMITAÇÕES
+----------
+Este é um detector visual simples, não um detector universal de 'sem sinal'.
+Não remove automaticamente chiado cinza, barras coloridas ou imagem congelada.
+Não corta por silêncio ou falta de movimento, pois isso pode ser uma cena válida.
+Uma cena escura ou quase toda azul pode ser marcada incorretamente.
+Texto grande, ruído e molduras podem impedir a detecção de uma tela sem sinal.
+Sem --cenas, mudanças de cena sem intervalo preto/azul não geram arquivos separados.
+Com --cenas, mudanças suaves podem passar despercebidas e flashes, movimentos
+rápidos e ruído de fita podem ser confundidos com uma troca de cena.
+Sem intervalos detectados, o plano mantém o vídeo inteiro em uma única parte.
+Sem cenas válidas, não exporta arquivos. Ajuste os limites após conferir o CSV.
+Você pode editar a lista 'manter' do plano.json para ajustar tempos em segundos;
+os intervalos devem estar em ordem, sem sobreposição e dentro da duração.
+
+Referência dos filtros FFmpeg usados na análise:
+https://ffmpeg.org/ffmpeg-filters.html#fps
+https://ffmpeg.org/ffmpeg-filters.html#scale
+https://ffmpeg.org/ffmpeg-filters.html#scdet
